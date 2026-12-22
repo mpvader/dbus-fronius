@@ -161,6 +161,7 @@ private:
 	QTimer *mLimiterRedetectTimer;
 	bool mLimiterRedetectRequested;
 	bool mLimiterActive;
+	int mLimiterDetectFailures; // Failed detections in a row
 };
 
 class FroniusSunspecUpdater : public SunspecUpdater

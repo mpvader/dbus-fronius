@@ -15,6 +15,7 @@
 QList<SunspecUpdater*> SunspecUpdater::mUpdaters;
 
 static const int LimiterRedetectInterval = 5 * 60 * 1000; // ms
+static const int LimiterDetectFailuresToDisable = 3;
 
 SunspecUpdater::SunspecUpdater(BaseLimiter *limiter, Inverter *inverter, InverterSettings *settings, Settings *globalSettings, QObject *parent):
 	QObject(parent),
@@ -39,7 +40,8 @@ SunspecUpdater::SunspecUpdater(BaseLimiter *limiter, Inverter *inverter, Inverte
 	mLimiter(limiter),
 	mLimiterRedetectTimer(new QTimer(this)),
 	mLimiterRedetectRequested(false),
-	mLimiterActive(false)
+	mLimiterActive(false),
+	mLimiterDetectFailures(0)
 {
 	Q_ASSERT(inverter != 0);
 	connectModbusClient();
@@ -534,8 +536,10 @@ void SunspecUpdater::onConnected()
 
 void SunspecUpdater::onLimiterDetected(bool success)
 {
-	if (success && mLimiterActive) {
-		// Periodic redetection, nothing changed. Leave the limiter alone.
+	mLimiterDetectFailures = success ? 0 : mLimiterDetectFailures + 1;
+	if (mLimiterActive && mLimiterDetectFailures < LimiterDetectFailuresToDisable) {
+		// Periodic redetection. Leave the limiter alone unless detection
+		// keeps failing.
 		startNextAction(ReadPowerAndVoltage);
 		return;
 	}
